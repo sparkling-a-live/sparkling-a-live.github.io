@@ -1428,13 +1428,93 @@ br.sp{display:none}
   <span>© Sparkling a Live!</span>
 </div></footer>
 <script>
-/* リボン：リボンの形に沿って、左から右へゆっくり流れるように現れる */
-(function(){var p=document.querySelector('.ribbon2 .rv');if(!p||!p.getTotalLength)return;
+/* リボン：最初から全体を表示し、光のまたたきと、ときどき流れるつやの光だけを動かす */
+(function(){
+var svg=document.querySelector('.hero .ribbon2'),p=svg&&svg.querySelector('.rv');
+if(!p||!p.getTotalLength)return;
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-var L=p.getTotalLength()+200;p.style.strokeDasharray=L;p.style.strokeDashoffset=L;
-function go(){requestAnimationFrame(function(){p.style.transition='stroke-dashoffset 9.5s cubic-bezier(.35,.1,.25,1)';p.style.strokeDashoffset=0})}
+var VW=1800,VH=1078,L0=p.getTotalLength(),L=L0+200,TN=7.5;
+/* これまでの出現（うまく描けない端末ではこちらを使う） */
+function oldGo(){svg.style.display=''}
+function bez(u,x1,y1,x2,y2){if(u<=0)return 0;if(u>=1)return 1;var a=0,b=1,m,x;for(var i=0;i<22;i++){m=(a+b)/2;x=3*(1-m)*(1-m)*m*x1+3*(1-m)*m*m*x2+m*m*m;if(x<u)a=m;else b=m}return 3*(1-m)*(1-m)*m*y1+3*(1-m)*m*m*y2+m*m*m}
+function sm(u){u=u<0?0:u>1?1:u;return u*u*(3-2*u)}
+/* 先端は細く、後ろほど太く（幅, 遅れ） */
+var HEAD=[[64,0],[140,70],[240,150],[360,250],[520,370]];
+var MW=450,MH=270,SPW=360,SPH=216;
+var cv,ctx,img,cw=0,ch=0,ci,bf,lcF,lfx,spc,spx,mc,mx,p2,spots=[],raf=0,t0=0,last=0,seen=true,dead=false,rz=0;
+function mk(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return c}
+/* 画面の大きさに合わせた絵を一度だけ作る：リボン本体と、光が当たったときの明るいリボン（どちらも画面と同じ細かさ） */
+function build(){
+  var r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,3),w=Math.round(r.width*d),h=Math.round(r.height*d);
+  if(w>2400){h=Math.round(h*2400/w);w=2400}
+  if(!w||!h||(w===cw&&h===ch))return;
+  cv.width=cw=w;cv.height=ch=h;
+  ci=mk(w,h);var g=ci.getContext('2d');g.imageSmoothingQuality='high';g.globalAlpha=.82;g.drawImage(img,0,0,w,h);
+  bf=mk(w,h);var b=bf.getContext('2d');b.imageSmoothingQuality='high';b.drawImage(img,0,0,w,h);
+  var id=b.getImageData(0,0,w,h),D=id.data,k,c,r1,g1,b1,l,u,v;
+  for(k=0;k<D.length;k+=4){if(!D[k+3])continue;r1=D[k]/255;g1=D[k+1]/255;b1=D[k+2]/255;l=.213*r1+.715*g1+.072*b1;
+    for(c=0;c<3;c++){var x=c===0?r1:c===1?g1:b1;u=(l*3.6+(x-l)*3.6*.7-.5)*1.2+.5;v=l*2.6+(x-l)*2.6*.6;u=u<0?0:u>1?1:u;v=v<0?0:v>1?1:v;D[k+c]=255*(1-(1-u)*(1-v))}}
+  b.putImageData(id,0,0);
+  lcF=mk(w,h);lfx=lcF.getContext('2d');
+}
+/* 光のまたたき（20か所）：位置と周期は SVG に書いてあるものをそのまま使う */
+function readSpots(){
+  var cs=svg.querySelectorAll('.lt');
+  for(var k=0;k<cs.length;k++){var c=cs[k],st=c.getAttribute('style')||'',d=/--d:\s*([\d.]+)s/.exec(st),tt=/--t:\s*([\d.]+)s/.exec(st);
+    spots.push({x:+c.getAttribute('cx'),y:+c.getAttribute('cy'),r:+c.getAttribute('r'),d:d?+d[1]:0,t:tt?+tt[1]:5})}
+}
+function spotO(s,sec){var ph=((sec-s.d+240)%s.t)/s.t;return ph<.4?sm(ph/.4):ph<.55?1:1-sm((ph-.55)/.45)}
+function drawSpot(x,y,r,o,soft){var g=spx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(soft?.45:.5,'rgba(255,255,255,'+(soft?.7:.8)+')');g.addColorStop(1,'rgba(255,255,255,0)');spx.globalAlpha=o;spx.fillStyle=g;spx.fillRect(x-r,y-r,r*2,r*2)}
+function frame(t,sec){
+  if(!cw)return;
+  var reveal=false,e=1,vis=0,k;
+  if(reveal){
+    mx.setTransform(1,0,0,1,0,0);mx.clearRect(0,0,MW,MH);mx.setTransform(MW/VW,0,0,MH/VH,0,0);mx.shadowBlur=20;
+    for(k=0;k<HEAD.length;k++){var v=vis-HEAD[k][1];if(v<=0)continue;mx.lineWidth=HEAD[k][0];mx.setLineDash([v,1e6]);mx.stroke(p2)}
+  }
+  spx.setTransform(1,0,0,1,0,0);spx.clearRect(0,0,SPW,SPH);spx.setTransform(SPW/VW,0,0,SPH/VH,0,0);
+  for(k=0;k<spots.length;k++){var s=spots[k],o=spotO(s,sec);if(o>.01)drawSpot(s.x,s.y,s.r,o,false)}
+  /* 現れている途中は、先端の少し後ろを、つやの光がついていく */
+  var sg=vis-260;
+  if(reveal&&sg>0&&sg<L0){var pt=p.getPointAtLength(sg),so=.85*sm(t/.9)*(1-sm((e-.8)/.16));if(so>.01)drawSpot(pt.x,pt.y,250,so,true)}
+  /* 現れたあとも、ときどき、つやの光がリボンに沿ってゆっくり流れる */
+  if(!reveal){var tc=(t-2.5)%11;if(tc>0&&tc<6){var uu=tc/6,pg=p.getPointAtLength(L0*(.03+.94*uu)),og=.5*Math.sin(Math.PI*uu);if(og>.01)drawSpot(pg.x,pg.y,240,og,true)}}
+  spx.globalAlpha=1;
+  lfx.globalCompositeOperation='source-over';lfx.clearRect(0,0,cw,ch);lfx.drawImage(spc,0,0,cw,ch);lfx.globalCompositeOperation='source-in';lfx.drawImage(bf,0,0);
+  ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,cw,ch);ctx.drawImage(ci,0,0);
+  ctx.globalCompositeOperation='lighter';ctx.drawImage(lcF,0,0);
+  if(reveal){ctx.globalCompositeOperation='destination-in';ctx.drawImage(mc,0,0,cw,ch)}
+  ctx.globalCompositeOperation='source-over';
+}
+function tick(now){
+  if(dead)return;raf=requestAnimationFrame(tick);
+  var t=(now-t0)/1000;
+  /* 現れたあとは、ゆっくりした光の変化だけなので、描く回数を減らす。画面の外にあるときは描かない */
+  if(!seen||document.hidden||now-last<33)return;
+  last=now;frame(t,now/1000);
+}
+function go(){
+  try{
+    cv=mk(1,1);ctx=cv.getContext('2d');cv.className='ribbon2 rb-cv';cv.setAttribute('aria-hidden','true');
+    svg.parentNode.insertBefore(cv,svg.nextSibling);
+    mc=mk(MW,MH);mx=mc.getContext('2d');mx.lineCap='round';mx.strokeStyle='#fff';mx.shadowColor='#fff';p2=new Path2D(p.getAttribute('d'));
+    spc=mk(SPW,SPH);spx=spc.getContext('2d');readSpots();
+    build();if(!cw)throw 0;
+    svg.style.display='none';
+    addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){try{build()}catch(e){}},180)});
+    if(window.IntersectionObserver){new IntersectionObserver(function(en){seen=en[0].isIntersecting}).observe(cv)}
+    requestAnimationFrame(function(now){t0=now;raf=requestAnimationFrame(tick)});
+  }catch(e){dead=true;if(cv&&cv.parentNode)cv.parentNode.removeChild(cv);oldGo()}
+}
+function load(done){
+  var im=svg.querySelector('image'),src=im&&(im.getAttribute('href')||im.getAttribute('xlink:href'));
+  if(!src||!document.createElement('canvas').getContext){oldGo();return}
+  img=new Image();img.onload=done;img.onerror=oldGo;img.src=src;
+}
 function wait(){if(document.body.classList.contains('intro')){setTimeout(wait,150)}else{setTimeout(go,300)}}
-if(document.readyState==='loading')addEventListener('DOMContentLoaded',wait);else wait();})();
+function boot(){load(go)}
+if(document.readyState==='loading')addEventListener('DOMContentLoaded',boot);else boot();
+})();
 </script>
 
 <script>
