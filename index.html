@@ -1205,7 +1205,7 @@ setTimeout(end,8000);})();
     <span class="logo sym" aria-hidden="true"><i class="m"></i><i class="s"></i></span>
     <span class="wm" role="img" aria-label="Sparkling a Live!"></span>
   </a>
-  <style>header:not(.open) nav a.nav-join{margin-top:-7px}</style><nav aria-label="メインメニュー"><ul>
+  <style>header:not(.open) nav a.nav-join{margin-top:-7px}p,li,dd,small,summary{text-wrap:pretty}</style><nav aria-label="メインメニュー"><ul>
     <li><a href="about.html">スパクリについて<small>About</small></a></li>
     <li><a href="music.html">私たちの音楽<small>Our Music</small></a></li>
     <li><a href="why.html">スパクリで歌う<small>Why Sparkle?</small></a></li>
@@ -1248,7 +1248,7 @@ setTimeout(end,8000);})();
   </section>
 
   <!-- ② NEXT PERFORMANCE -->
-  <div class="next" id="concert"><div class="wrap">
+  <div class="next" id="concert"><div class="wrap"><div class="nx-box">
     <a href="concerts.html">
       <span class="lab">NEXT <br class="br-pc">PERFORMANCE<small>次のステージ</small></span>
       <span class="date">2027.02.14<small>SUN</small></span>
@@ -1259,7 +1259,12 @@ setTimeout(end,8000);})();
     </a>
     <p class="nx-buy"><a href="https://linc2027-5th-concert.onrender.com/reserve/t/bbe772970336" target="_blank" rel="noopener">チケットを予約する<span aria-hidden="true">→</span></a><small class="nx-note">お近くに団員がいる場合は、<span class="nb2">団員から直接ご購入いただけます。</span></small></p>
     <style>.nx-note{display:block;margin-top:10px;font-size:.74rem;letter-spacing:.06em;line-height:1.7;color:var(--char);opacity:.75}.nx-note .nb2{display:inline-block}</style>
-  </div></div>
+  </div><style>
+.next{padding-block:clamp(18px,2.4vw,28px);background:#F4F0E6}
+.nx-box{background:#FDFCF8;border:1px solid rgba(63,87,78,.5);padding:2px clamp(16px,1.8vw,24px) 0}
+@media (min-width:861px){.nx-box > a{gap:clamp(14px,2vw,30px)}.next .lab{padding-right:clamp(14px,2vw,30px)}}
+@media (max-width:860px){.nx-box{padding:4px 16px 0}.next .wrap{padding-inline:14px!important}.next .lab{font-size:1.2rem!important}.next .lab small{white-space:nowrap;margin-left:8px!important}}
+</style></div></div>
 
   <style>
 .nx-buy{margin:0;padding:0 0 22px;text-align:right}
